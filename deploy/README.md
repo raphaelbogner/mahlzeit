@@ -8,10 +8,10 @@ insbesondere die Sektionen 5 (Struktur), 7 (Phase 6) und 11 (.htaccess).
 
 ## 1. Voraussetzungen
 
-- Hostinger-Plan mit PHP 8.x und MySQL (Web-Plan reicht).
+- Hostinger-Plan mit PHP ≥ 8.2 und MySQL (Web-Plan reicht).
 - FTP/SFTP-Zugang oder hPanel-Filemanager.
 - phpMyAdmin-Zugang (in hPanel verlinkt).
-- Lokal: `node` ≥ 20 und `bash` (Git Bash unter Windows).
+- Lokal: `node` ≥ 24 und `bash` (Git Bash unter Windows).
 - Eine Domain, die auf `public_html/` zeigt, und SSL aktiviert
   (hPanel → Free Lets Encrypt).
 

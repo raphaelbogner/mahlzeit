@@ -92,7 +92,7 @@ eigener Block geliefert.
   geprüft.
 
 ### Vorabprüfung (Schritt 0, per SSH/hPanel durch dich, ich liefere die Befehle)
-- PHP ≥ 8.1 mit `openssl`, `curl`, `mbstring`; `gmp` oder `bcmath` für VAPID.
+- PHP ≥ 8.2 mit `openssl`, `curl`, `mbstring`; `gmp` oder `bcmath` für VAPID.
 - Composer verfügbar (`composer --version`) oder Vendor-Ordner kann lokal
   gebaut und hochgeladen werden.
 - Cron-Jobs im hPanel (Minutentakt erlaubt?).

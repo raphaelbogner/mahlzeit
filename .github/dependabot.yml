@@ -1,0 +1,25 @@
+# Sicherheits-Updates und neue Versionen als Pull Request (globale Regel: in jedem Repo).
+# Kein Auto-Deploy: Nach dem Merge deploy/build.sh und Upload von Hand (deploy/README.md).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directories:
+      - /admin
+      - /client
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    ignore:
+      # Typen bleiben auf der Node-Version des Projekts (24).
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+    groups:
+      minor-und-patch:
+        update-types: [minor, patch]
+
+  # server/vendor/ wird mit ausgeliefert (Push-Versand)
+  - package-ecosystem: composer
+    directory: /server
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5

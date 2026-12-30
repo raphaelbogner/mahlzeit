@@ -8,7 +8,7 @@ Push ist im Code komplett vorhanden, aber **standardmäßig aus**: Solange
 ## 0. Vorabprüfung (einmal per SSH im hPanel)
 
 ```bash
-php -v                                   # >= 8.1
+php -v                                   # >= 8.2
 php -m | grep -Ei 'openssl|curl|mbstring|gmp|bcmath'
 composer --version                       # falls fehlt: siehe unten
 crontab -l                               # Cron im hPanel verfügbar?

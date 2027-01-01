@@ -7,6 +7,7 @@ dist-admin/
 client/dist/
 admin/dist/
 deploy/output/
+deploy/output-agentur/
 
 # Local config / secrets
 config.php

@@ -4,6 +4,8 @@ Diese Anleitung beschreibt einen kompletten Deploy von einem sauberen Stand
 in die Produktion. Quelle für alle Architekturentscheidungen ist `PLAN.md`,
 insbesondere die Sektionen 5 (Struktur), 7 (Phase 6) und 11 (.htaccess).
 
+**Umzug ins Agentur-Hosting:** eigener Bauweg und Ablauf in `docs/UMZUG-AGENTUR-HOSTING.md`.
+
 ---
 
 ## 1. Voraussetzungen
@@ -194,8 +196,9 @@ Bei späteren Updates:
 
 ## 10. Datenbank-Migrationen
 
-`schema.sql` ist der Fresh-Install-Snapshot — beim Erst-Setup einmal
-importieren, danach nie wieder. Für bestehende Deployments liegen unter
+`schema.sql` beim Erst-Setup einmal importieren, danach nie wieder. Die
+Datei ist nicht auf dem neuesten Stand: Nach ihr alle Migrationen der Reihe
+nach importieren, sonst fehlen Spalten (gefunden am 01.01.2027). Für bestehende Deployments liegen unter
 `server/migrations/` (bzw. `deploy/output/migrations/` nach dem Build)
 nummerierte Migrationsskripte.
 

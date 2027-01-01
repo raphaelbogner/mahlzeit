@@ -1,0 +1,9 @@
+# Agentur-Hosting: Alles, was nicht als Datei daliegt, geht an index.php (Seiten, Header, https, 404).
+# Header und Cache-Zeiten hier einzutragen ist zwecklos, sie wirken dort nicht.
+Options -Indexes
+RewriteEngine On
+# Ordner mit _ am Anfang gehören nur index.php.
+RewriteRule ^_[^/]+(/|$) - [F,L]
+# Ohne E=… kommt der Anmelde-Kopf nicht bei PHP an, und die Demo lehnt jedes Passwort ab.
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^ index.php [L,E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]

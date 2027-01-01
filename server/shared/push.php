@@ -272,7 +272,9 @@ function push_send_outbox(int $limit = 100): array
         return $stats;
     }
 
-    $webPush = new \Minishlink\WebPush\WebPush([
+    // Without gmp and bcmath (Hostinger Agency hosting) the constructor raises
+    // a speed notice, which the API error handler would turn into a 500.
+    $webPush = @new \Minishlink\WebPush\WebPush([
         'VAPID' => [
             'subject'    => $cfg['subject'],
             'publicKey'  => $cfg['public'],

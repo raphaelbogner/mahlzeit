@@ -68,7 +68,8 @@ function is_allowed_push_endpoint(string $endpoint): bool
 // https://host/w/s/{id}?w={token} — the same link the client shares.
 function push_session_url(array $workspace, string $sessionId): string
 {
-    $host = $_SERVER['HTTP_HOST'] ?? (load_config()['push']['host'] ?? 'localhost');
+    // Cron has no HTTP_HOST. Without push.host its links must still reach the app.
+    $host = $_SERVER['HTTP_HOST'] ?? (load_config()['push']['host'] ?? 'mahlzeit.mayemedia.at');
     return 'https://' . $host . '/w/s/' . rawurlencode($sessionId) . '?w=' . rawurlencode($workspace['token']);
 }
 

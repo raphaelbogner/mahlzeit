@@ -15,8 +15,8 @@ crontab -l                               # Cron im hPanel verfügbar?
 curl -sI https://fcm.googleapis.com | head -1   # ausgehendes HTTPS erlaubt?
 ```
 
-Erwartung: `openssl`, `curl`, `mbstring` vorhanden; **`gmp` oder `bcmath`**
-vorhanden (VAPID-Signatur). Fehlt Composer auf dem Server: lokal ausführen
+Erwartung: `openssl`, `curl`, `mbstring` vorhanden; `gmp` oder `bcmath` machen
+die VAPID-Signatur schneller, nötig sind sie nicht. Fehlt Composer auf dem Server: lokal ausführen
 (`composer install` in `server/`), `server/vendor/` wird dann von
 `deploy/build.sh` mit hochgeladen.
 
@@ -57,6 +57,9 @@ Ausgabe in `config.php` (neben `db`) einfügen und `subject` auf eine echte
     'timezone'      => 'Europe/Vienna',
 ],
 ```
+
+Links in Cron-Nachrichten zeigen auf `mahlzeit.mayemedia.at`. Läuft die App unter einer anderen Adresse, hier
+zusätzlich `'host' => '<adresse>'` eintragen.
 
 ## 3. Migration
 

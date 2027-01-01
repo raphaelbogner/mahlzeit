@@ -6,8 +6,11 @@
  *  - /w/assets/*       cache first (hashed, immutable build output).
  *  - icons/manifest    cache first.
  *  - push              show a notification and open the linked page on click.
+ *
+ * Only successful responses are cached: a 404 during an upload or a 503
+ * during maintenance would otherwise come back on every later start.
  */
-const CACHE = 'mahlzeit-shell-v1';
+const CACHE = 'mahlzeit-shell-v2';
 const SHELL_URL = '/w/';
 const PRECACHE = [SHELL_URL, '/w/manifest.webmanifest', '/w/icons/icon-192.png'];
 
@@ -41,8 +44,10 @@ self.addEventListener('fetch', (event) => {
       fetch(req)
         .then((res) => {
           // Keep the shell fresh for the next offline start.
-          const copy = res.clone();
-          caches.open(CACHE).then((cache) => cache.put(SHELL_URL, copy));
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE).then((cache) => cache.put(SHELL_URL, copy));
+          }
           return res;
         })
         .catch(() => caches.match(SHELL_URL).then((hit) => hit ?? offlineResponse())),
@@ -56,8 +61,10 @@ self.addEventListener('fetch', (event) => {
         (hit) =>
           hit ??
           fetch(req).then((res) => {
-            const copy = res.clone();
-            caches.open(CACHE).then((cache) => cache.put(req, copy));
+            if (res.ok) {
+              const copy = res.clone();
+              caches.open(CACHE).then((cache) => cache.put(req, copy));
+            }
             return res;
           }),
       ),

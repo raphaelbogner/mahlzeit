@@ -83,6 +83,11 @@ function anmeldedaten(): array
  */
 function ausgeben(array $datei, int $status, bool $nurKopf): never
 {
+    // Vor den Kopfzeilen öffnen: Ein Fehler darf weder Cache-Zeit noch ETag der Datei tragen.
+    $strom = @fopen(__DIR__ . '/_inhalt/' . $datei['paket'], 'rb');
+    if ($strom === false) {
+        nicht_bereit();
+    }
     kopfzeilen($datei['kopf']);
     if ($status === 200) {
         header('ETag: "' . $datei['etag'] . '"');
@@ -91,12 +96,6 @@ function ausgeben(array $datei, int $status, bool $nurKopf): never
             http_response_code(304);
             exit;
         }
-    }
-    $strom = fopen(__DIR__ . '/_inhalt/' . $datei['paket'], 'rb');
-    if ($strom === false) {
-        http_response_code(503);
-        header('Cache-Control: no-store');
-        exit;
     }
     http_response_code($status);
     header('Content-Type: ' . $datei['typ']);
@@ -107,8 +106,16 @@ function ausgeben(array $datei, int $status, bool $nurKopf): never
     exit;
 }
 
+function nicht_bereit(): never
+{
+    http_response_code(503);
+    header('Cache-Control: no-store');
+    header('Retry-After: 5');
+    exit;
+}
+
 /**
- * Während eines Uploads ist eine der beiden Karten kurz unvollständig, nie beide zugleich (Reihenfolge im
+ * Während eines Uploads kann eine der beiden Karten kurz fehlen, nie beide zugleich (Reihenfolge im
  * Workflow). Eine abgeschnittene Datei ergibt einen ParseError, und der lässt sich abfangen.
  * @return array<string, mixed>
  */
@@ -124,10 +131,7 @@ function karte_laden(): array
             // weiter mit der Reserve
         }
     }
-    http_response_code(503);
-    header('Cache-Control: no-store');
-    header('Retry-After: 5');
-    exit;
+    nicht_bereit();
 }
 
 $karte = karte_laden();
@@ -168,9 +172,21 @@ foreach ($karte['php'] as $anfang => $skript) {
     }
 }
 
+$dateien = $karte['dateien'];
+$datei = $pfad;
+if (!isset($dateien[$pfad]) && !isset($dateien["$pfad/"])) {
+    foreach ($karte['umschreibungen'] as [$muster, $ziel]) {
+        if (preg_match($muster, $pfad)) {
+            $datei = $ziel;
+            break;
+        }
+    }
+}
+
 // --- Anmeldung, vor Weiterleitung und 404: Beide verraten sonst, was es gibt ---
 foreach ($karte['anmeldung'] as $anfang => ['bereich' => $bereich, 'name' => $name, 'hash' => $hash]) {
-    if (!str_starts_with($pfad, $anfang)) {
+    // Auch das Ziel einer Umschreibung prüfen, sonst führte sie an der Anmeldung vorbei.
+    if (!str_starts_with($pfad, $anfang) && !str_starts_with($datei, $anfang)) {
         continue;
     }
     [$eingabeName, $eingabePasswort] = anmeldedaten();
@@ -185,23 +201,14 @@ foreach ($karte['anmeldung'] as $anfang => ['bereich' => $bereich, 'name' => $na
     }
 }
 
-// --- Weiterleitungen und Umschreibungen ------------------------------------
+// --- Weiterleitungen --------------------------------------------------------
 foreach ($karte['umleitungen'] as [$muster, $ziel, $status]) {
     if (preg_match($muster, $pfad)) {
         $umleiten($mitAbfrage("https://$zielhost" . preg_replace($muster, $ziel, $pfad)), $status);
     }
 }
-$dateien = $karte['dateien'];
 if (!isset($dateien[$pfad]) && isset($dateien["$pfad/"])) {
     $umleiten($mitAbfrage("https://$zielhost$rohpfad/"), 301);
-}
-if (!isset($dateien[$pfad])) {
-    foreach ($karte['umschreibungen'] as [$muster, $ziel]) {
-        if (preg_match($muster, $pfad)) {
-            $pfad = $ziel;
-            break;
-        }
-    }
 }
 
 if (!$nurKopf && $methode !== 'GET') {
@@ -212,8 +219,8 @@ if (!$nurKopf && $methode !== 'GET') {
     exit;
 }
 
-if (isset($dateien[$pfad])) {
-    ausgeben($dateien[$pfad], 200, $nurKopf);
+if (isset($dateien[$datei])) {
+    ausgeben($dateien[$datei], 200, $nurKopf);
 }
 // Das CDN merkt sich auch 404-Antworten (gemessen: rund drei Minuten), deshalb no-store.
 $fehler = $karte['fehlerseite'];

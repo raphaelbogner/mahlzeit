@@ -40,14 +40,13 @@ function alleDateien(ordner, unter = "") {
  * @param {[RegExp, Record<string, string>][]} [o.regeln] zusätzliche Header je Pfad, spätere gewinnen
  * @param {RegExp} [o.statisch] Pfade, die der Server direkt ausliefert. Nur Dateien mit Inhalts-Hash im
  *   Namen: Hostinger erlaubt Browsern, sie ein Jahr lang zu behalten.
- * @param {RegExp} [o.auslassen] Pfade, die nicht ausgeliefert werden
  * @param {[RegExp, string, number][]} [o.umleitungen]
  * @param {[RegExp, string][]} [o.umschreibungen]
  * @param {Record<string, string>} [o.typen] Inhaltstyp je Pfad, für Dateien ohne Endung
  * @param {Record<string, {bereich: string, htpasswd: string}>} [o.anmeldung] Pfadanfang → Anmeldung
- * @param {Record<string, string>} [o.php] Pfadanfang → eigenes PHP-Skript
+ * @param {Record<string, string>} [o.php] Pfadanfang → eigenes PHP-Skript, prüft seine Anmeldung selbst
  */
-export function packe({ quelle, ziel, host, kopf, regeln = [], statisch, auslassen, umleitungen = [], umschreibungen = [], typen = {}, anmeldung = {}, php = {} }) {
+export function packe({ quelle, ziel, host, kopf, regeln = [], statisch, umleitungen = [], umschreibungen = [], typen = {}, anmeldung = {}, php = {} }) {
   fs.rmSync(ziel, { recursive: true, force: true });
   const inhalt = path.join(ziel, "_inhalt");
   fs.mkdirSync(inhalt, { recursive: true });
@@ -55,7 +54,6 @@ export function packe({ quelle, ziel, host, kopf, regeln = [], statisch, auslass
   const dateien = {};
   for (const rel of alleDateien(quelle).sort()) {
     const url = `/${rel}`;
-    if (auslassen?.test(url)) continue;
     if (/(^|\/)\.ht|\.(php\d?|phtml|phar)$/i.test(rel)) throw new Error(`[agentur] ${rel} gehört nicht in die Auslieferung`);
     if (statisch?.test(url)) {
       fs.mkdirSync(path.dirname(path.join(ziel, rel)), { recursive: true });
@@ -66,14 +64,17 @@ export function packe({ quelle, ziel, host, kopf, regeln = [], statisch, auslass
     const typ = typen[url] ?? TYPEN[path.extname(rel).toLowerCase()];
     if (!typ) throw new Error(`[agentur] Kein Inhaltstyp für ${rel}`);
     const etag = crypto.createHash("sha256").update(roh).digest("hex").slice(0, 20);
-    fs.writeFileSync(path.join(inhalt, `${etag}.php`), Buffer.concat([Buffer.from(SPERRE), roh]));
-    const eintrag = { paket: `${etag}.php`, typ, etag, kopf: Object.assign({}, kopf, ...regeln.filter(([m]) => m.test(url)).map(([, k]) => k)) };
+    // Name aus Sperre und Inhalt: Ein Deploy überschreibt nie ein Paket, das die alte Karte noch ausliefert.
+    const gepackt = Buffer.concat([Buffer.from(SPERRE), roh]);
+    const paket = `${crypto.createHash("sha256").update(gepackt).digest("hex").slice(0, 20)}.php`;
+    fs.writeFileSync(path.join(inhalt, paket), gepackt);
+    const eintrag = { paket, typ, etag, kopf: Object.assign({}, kopf, ...regeln.filter(([m]) => m.test(url)).map(([, k]) => k)) };
     dateien[url] = eintrag;
     if (path.posix.basename(rel) === "index.html") dateien[url.slice(0, -"index.html".length)] = eintrag;
   }
   if (!dateien["/404.html"]) throw new Error("[agentur] 404.html fehlt");
 
-  const muster = (r) => `~${r.source.replace(/\\\//g, "/").replace(/~/g, "\\~")}~${r.flags.replace(/[^imu]/g, "")}`;
+  const muster = (r) => `~${r.source.replace(/\\\//g, "/").replace(/~/g, "\\~")}~D${r.flags.replace(/[^imu]/g, "")}`;
   const karte = {
     sperre: SPERRE.length,
     host,
